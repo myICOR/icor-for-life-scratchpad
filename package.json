@@ -1,6 +1,6 @@
 {
   "name": "icor-for-life-scratchpad",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "ICOR for Life - Scratchpad - a floating note window behind a global shortcut, opening today's daily note or a new scratch note.",
   "license": "PolyForm-Shield-1.0.0",

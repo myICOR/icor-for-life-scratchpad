@@ -2,6 +2,12 @@
 
 All notable changes to ICOR Scratchpad. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-11-30
+
+### Changed
+- The README has a section on the ICOR for Life suite: what each plugin does, where to get it, and that they work best together.
+- The description starts with what you do with it, as the Obsidian Community directory asks.
+
 ## [1.0.0] - 2026-11-30
 
 The first public release under the PolyForm Shield License 1.0.0 (see `LICENSE`).

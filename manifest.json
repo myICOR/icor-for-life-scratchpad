@@ -1,9 +1,9 @@
 {
   "id": "icor-for-life-scratchpad",
   "name": "ICOR Scratchpad",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.13.0",
-  "description": "A floating scratchpad window behind a system-wide shortcut you pick yourself. It opens today's daily note or a new scratch note, and you can switch it off. Part of the ICOR for Life suite.",
+  "description": "Open a floating scratchpad window behind a system-wide shortcut you pick yourself. It opens today's daily note or a new scratch note, and you can switch it off. Part of the ICOR for Life suite.",
   "author": "myICOR",
   "authorUrl": "https://myicor.com",
   "isDesktopOnly": true
