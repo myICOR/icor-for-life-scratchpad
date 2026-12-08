@@ -15,7 +15,7 @@
  *    Obsidian's -webkit-app-region: drag regions (Flint point 5, trap A), so
  *    the plugin has to put one back. The first build put it on the pill:
  *    that is a hundred and thirty pixels in the top right corner with no
- *    affordance on it, and Tom read the window as one that cannot be moved
+ *    affordance on it, and the window read as one that cannot be moved
  *    at all (live test, 2026-09-09). So the drag region is now the whole
  *    reserved top band, full width, behind the pill, and the buttons and the
  *    inline title are marked no-drag on top of it. The popout is created

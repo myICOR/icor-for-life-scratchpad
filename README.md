@@ -1,13 +1,18 @@
 # ICOR Scratchpad
 
+**Beta.** ICOR for Life 3.0 is in beta: it shows how the ICOR methodology works in Obsidian, and it will change as we learn. An update can bring breaking changes; before a breaking update touches your notes, ICOR for Life tells you what changes, makes a backup and waits for your OK.
+
+**Works best with the ICOR for Life folder.** ICOR Scratchpad is part of the ICOR for Life suite, and it is built for the free ICOR for Life folder: the scaffold with the folders, the schema, the templates and the AI instructions the plugins share. Get it at [myicor.com/obsidian](https://myicor.com/obsidian). In a vault without that folder, some features won't find what they expect, and things may not work as this README describes.
+
 **Catch a thought without losing what you were doing.**
 
-Press your shortcut in any application. A small note window comes forward
-with today's daily note in it, or a fresh scratch note if you prefer, ready
-to type. Press it again and it is gone. The thought is in your vault as a
-normal note, and you never left the app you were in.
+On your computer, press your shortcut in any app. A small note window comes
+forward with today's daily note in it, the cursor on a new line at the end,
+ready to type. Press Escape (or the shortcut again) and it is gone. On your
+phone, tap **Quick capture**, type one line, press Enter. Either way the
+thought is in today's daily note, and you never left what you were doing.
 
-Part of the [ICOR for Life](https://myicor.com) suite.
+Part of the [ICOR for Life](https://myicor.com/obsidian) suite.
 
 ## What it is for
 
@@ -20,65 +25,136 @@ This removes the gap. One key, anywhere, and you are typing.
 - **In a meeting**, catch the thing you must not forget without opening
   another app on the shared screen.
 - **Mid-task**, park the unrelated idea so it stops circling.
+- **Out and about**, add a line from your phone, or from a phone shortcut,
+  without opening a note at all.
 
-It is a scratchpad, not a second inbox: every note it makes is an ordinary
-markdown file beside your daily notes, and your other plugins work inside the
-window like any other note.
+It is a scratchpad, not a second inbox: what you write goes into your daily
+note, an ordinary markdown file, and your other plugins work inside the
+window like in any other note.
 
-## Getting started
+## Getting started on the computer
 
-1. Enable the plugin under **Settings, Community plugins**.
-2. Open its settings and **record your shortcut**. Pick something no other
-   app uses; if the chord is taken, the plugin tells you rather than stealing
-   it.
-3. Press it. Type. Press it again.
+1. Turn the plugin on under **Settings, Community plugins**.
+2. A small window asks: **Catch a thought from any app.** Click **Use
+   Control + Option + N** (Ctrl + Alt + N on Windows and Linux), or **Record
+   my own** and press the keys you want. Nothing is set until you click.
+   Clicked **Not now**? The same buttons are in **Settings, ICOR Scratchpad,
+   Global shortcut**.
+3. Press it. Type. Press Escape.
 
 That is the whole setup. Everything below is optional.
+
+## Getting started on the phone
+
+The plugin also runs on the phone, for the quick capture (the floating
+window is a computer thing and is not there).
+
+- Tap the **pencil** button in the ribbon, or run **Quick capture** from the
+  command palette.
+- Type your thought and press Enter, or tap **Add to today's note**.
+
+### A one-tap capture with an iPhone Shortcut
+
+You can capture without opening a note at all, straight from the home
+screen, the share sheet or the Action button.
+
+1. Open the **Shortcuts** app and tap **+** to make a new shortcut.
+2. Add the action **Ask for Input**. Set the question to "What's on your
+   mind?".
+3. Add the action **URL Encode** and give it the **Provided Input**.
+4. Add the action **Open URLs** with this address, where the last part is
+   the **URL Encoded Text** from step 3:
+   `obsidian://icor-capture?text=` followed by **URL Encoded Text**.
+   If you have more than one vault, add your vault's name first:
+   `obsidian://icor-capture?vault=My%20Vault&text=` (a space is written
+   `%20`).
+5. Name the shortcut "Capture", and add it to your home screen or the
+   Action button.
+
+Run it, type, tap Done: Obsidian comes forward, adds the line at the end of
+today's daily note, says "Added to today's note" and opens nothing else. A
+link with no text opens the Quick capture box instead.
+
+On Android, any app that can open a link (an automation app, a home-screen
+link) can use the same `obsidian://icor-capture?text=...` address.
+
+## Where your captures go
+
+| How you capture | Where it lands | What kind of note |
+| --- | --- | --- |
+| The shortcut, the floating window | today's daily note in your daily notes folder, as `YYYY/MM/YYYY-MM-DD.md` in the ICOR for Life vault | the daily note, type `scratchpad` |
+| Quick capture (box, ribbon, command, link) | a new line at the end of today's daily note, the same file | the same note |
+| **New scratch note** (the second button in the window) | a new note beside today's daily note, named from the minute: `YYYY/MM/202612021430.md` in the daily notes folder | type `scratchpad`, by its folder |
+
+A quick capture never makes a loose file: it always goes into today's daily
+note, and the daily note is created (empty) if it is not there yet. In the
+ICOR for Life vault, the daily notes folder is the folder of the
+`scratchpad` type, and its notes start blank on purpose, so the plugin writes no
+properties into them; the folder is what makes them scratchpad notes.
+
+Nothing marks a note processed and nothing moves it. Carry a line on later
+however you like, or leave it where it is.
 
 ## The window
 
 A narrow window that floats above other applications if you want it to, and
 remembers where you left it. Escape puts it away, like a second press of the
-shortcut.
+shortcut. It holds your note and nothing else: views other plugins open
+(a terminal, a database, a file from search) open in the main window, even
+while the floating window is open or hidden.
 
 Two small buttons at the top switch what it holds:
 
-- **Today's daily note**, wherever Obsidian's own Daily notes settings keep
-  it (in the ICOR vault, `00 Daily Scratchpad/YYYY/MM/YYYY-MM-DD`). An
-  existing note is opened untouched; a missing one is created empty.
+- **Today's daily note**, in your daily notes folder. An existing note is
+  opened as it is; a missing one is created empty.
 - **New scratch note**, in the same folder as today's daily note, named from
   the minute (`202611231430`). Give it a title by typing in the title line at
   the top, or leave it as it is.
 
-Scratch notes stay where they are. Nothing marks them processed and nothing
-moves them; process them later however you like, or keep them in the folder.
-
 ## Settings
 
-- **Floating window**, on or off. Off means the plugin registers no shortcut
-  and opens no window.
-- **The shortcut opens** today's daily note (the default) or a new scratch
-  note. Brought back the same day, the window shows what you left in it; on
-  a new day it opens your choice again.
-- **Global shortcut**, recorded or typed.
-- **Always on top**, and the window's size and position, remembered, with a
-  button to forget them.
+- **Start here**: the **Global shortcut** (computer only), one field: click
+  it and press the keys, × clears it, and while none is set **Use ⌃⌥N**
+  (Ctrl+Alt+N on Windows and Linux) sets the suggested one. A shortcut
+  another app already holds is said right there, and not kept. Then
+  **Capture a thought** with a **Try it** button.
+- **Floating window** (computer only): **Turn on** (off means the plugin sets
+  no shortcut and opens no window), **Shortcut opens** today's daily note
+  (the default) or a new scratch note, and **Always on top**. Brought back
+  the same day, the window shows what you left in it; on a new day it opens
+  your choice again.
+- **Quick capture**: **Add the time**, which starts each quick capture with
+  the time (for example `14:30`). Off by default.
+- **Advanced** (folded): **Shortcut as text**, the same shortcut typed (for
+  example `Shift+CommandOrControl+F`), and **Window position**, remembered,
+  with a button to forget it.
 
 Every change applies at once, and the settings appear in Obsidian's own
-settings search. The three commands (show or hide the scratchpad, open
-today's daily note in it, new scratch note in it) are in the command palette
-and can be given hotkeys of their own.
+settings search. The commands are in the command palette and can be given
+hotkeys of their own:
+
+- **Show or hide the floating window**
+- **Capture into today's note (floating window)**
+- **New scratch note (floating window)**
+- **Quick capture**
 
 ## What it touches
 
 Stated plainly, because you should not have to take a plugin's word for it:
 
-- **One system-wide shortcut**, the one you record. Nothing is registered
-  until you do, and nothing at all while the floating window is off.
-- **One extra Obsidian window.**
+- **One system-wide shortcut** (computer only), the one you pick. Nothing is
+  registered until you click, and nothing at all while the floating window
+  is off.
+- **One extra Obsidian window** (computer only).
 - **Today's daily note and the scratch notes you ask for**, in your daily
-  notes folder. The plugin reads Obsidian's own Daily notes settings to find
-  that folder, and never writes into a note it did not just create empty.
+  notes folder. The plugin finds that folder the way every ICOR for Life
+  plugin does: the folder Obsidian's own Daily notes settings name, else the
+  one your vault's note types name. It writes into a note in one way only: a quick capture adds a
+  line at the end of today's daily note, and everything already there stays
+  as it is. Opening the window starts a new empty line at the end of the
+  note for your cursor.
+- **One link**, `obsidian://icor-capture`, which adds its text to today's
+  daily note.
 
 **Nothing outside your vault.** No menu bar icon, no file outside the vault,
 no network connection, no process started. `SECURITY.md` names the exact file
@@ -86,18 +162,34 @@ behind every claim above.
 
 ## Good to know
 
-- **Desktop only.** The window and the system-wide shortcut do not exist on
-  mobile, so the plugin does not load there.
+- **The floating window is computer only.** On the phone you get the quick
+  capture.
 - **A system-wide shortcut cannot be stolen.** If another application already
   holds the chord, the plugin says so and leaves it alone.
 - **Several vaults open?** The shortcut belongs to the vault that set it
   last. Turn the floating window off in the vaults that should not answer it.
-- **After restarting Obsidian** you may see the window for an instant before
-  it puts itself away. Your shortcut brings it back.
+- **The window is not part of your layout.** Obsidian does not reopen it
+  when it starts, and with the plugin turned off it does not come back as
+  an empty window. Your shortcut opens it when you want it.
 - **With the "native" window frame setting**, Obsidian gives the window an
   operating-system title bar that a plugin cannot remove. Everything else
   works.
 - **Beta.** If something looks off, open an issue.
+
+## For other plugins
+
+The other ICOR for Life plugins hand their quick notes to this one, through
+`app.plugins.plugins["icor-for-life-scratchpad"]?.api`:
+
+- `api.version`: this plugin's version.
+- `api.capture({ text, quiet? })`: adds the text as a new line at the end of
+  today's daily note, exactly like Quick capture. Resolves with the note's
+  path (or `null` for empty text); `quiet: true` leaves the notice to the
+  caller.
+- `api.open()`: brings the floating window forward the way the shortcut does,
+  or opens the Quick capture box on the phone or with the window off.
+
+A caller checks each method before using it and works without this plugin.
 
 ## Support
 
@@ -115,12 +207,12 @@ the problem on a clean install of the current release before reporting it.
 
 ## Part of the ICOR for Life suite
 
-ICOR Scratchpad is one of the plugins of ICOR for Life: your life and work in Obsidian as plain markdown, organised by ICOR (Input, Control, Output, Refine). Each plugin works on its own. Together they work best, because they share one structure for your notes, one look and one place for your AI.
+ICOR Scratchpad is one of the plugins of [ICOR for Life](https://myicor.com/obsidian): your life and work in Obsidian as plain markdown, organised by ICOR (Input, Control, Output, Refine). Each plugin works on its own. Together they work best, because they share one structure for your notes, one look and one place for your AI.
 
 - [ICOR Objects](https://github.com/myICOR/icor-for-life-objects): your notes as connected objects, each of the right type in its folder.
 - [ICOR Journal](https://github.com/myICOR/icor-for-life-journal): your journal entries as a calm journal you can browse.
 - [ICOR Planner](https://community.obsidian.md/plugins/icor-for-life-planner): your week on one board, with tasks, starred email and calendars.
-- [ICOR AI Chat](https://community.obsidian.md/plugins/icor-for-life-chat): a chat panel and bots that work from your vault.
+- [ICOR Agents](https://community.obsidian.md/plugins/icor-for-life-chat): a chat panel and bots that work from your vault.
 - [ICOR Connect](https://community.obsidian.md/plugins/icor-for-life-connect): your myICOR membership inside your vault.
 - [ICOR Canvases](https://community.obsidian.md/plugins/icor-for-life-canvases): ink, nested canvases, and where every note sits on them.
 - [ICOR Focus](https://community.obsidian.md/plugins/icor-for-life-focus): a map of where your attention goes.
@@ -131,7 +223,7 @@ ICOR Scratchpad is one of the plugins of ICOR for Life: your life and work in Ob
 - [ICOR Terminal](https://community.obsidian.md/plugins/icor-for-life-terminal): a real terminal inside your vault.
 - [ICOR Interface](https://community.obsidian.md/plugins/icor-for-life-interface): the vault's look in one place, drawn by the INKLINE theme.
 
-They are made for the ICOR for Life vault, which sets up the folders, the note types and the AI they share. Get it, and learn the ICOR way, at [myicor.com](https://myicor.com).
+They are made for the ICOR for Life vault, which sets up the folders, the note types and the AI they share. Get it, and learn the ICOR way, at [myicor.com/obsidian](https://myicor.com/obsidian).
 
 ## Licence
 

@@ -1,10 +1,10 @@
 {
   "id": "icor-for-life-scratchpad",
   "name": "ICOR Scratchpad",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "minAppVersion": "1.13.0",
-  "description": "Open a floating scratchpad window behind a system-wide shortcut you pick yourself. It opens today's daily note or a new scratch note, and you can switch it off. Part of the ICOR for Life suite.",
-  "author": "myICOR",
+  "description": "Catch a thought fast, in a floating window behind a shortcut on the computer or a quick capture box on the phone, both adding to today's daily note. Part of the ICOR for Life suite. Works best with the free ICOR for Life folder from myicor.com.",
+  "author": "Paperless Movement S.L.",
   "authorUrl": "https://myicor.com",
-  "isDesktopOnly": true
+  "isDesktopOnly": false
 }

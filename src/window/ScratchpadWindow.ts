@@ -23,11 +23,11 @@
  * 4. A maximize or a fullscreen entry clears always-on-top, and on macOS
  *    the two cannot coexist at all. The first build answered that by taking
  *    the green button away (setFullScreenable(false) plus
- *    setMaximizable(false)), which cost Tom the thing he wanted most: a
+ *    setMaximizable(false)), which cost the member the thing wanted most: a
  *    scratchpad that can own a screen. So both are allowed again and the
  *    clearing is handled instead: the flag is re-applied from the SETTING
  *    on leave-full-screen, on unmaximize and on every show, and while the
- *    window is expanded it is simply off (Tom, 2026-09-09). */
+ *    window is expanded it is simply off (feedback, 2026-09-09). */
 import { MarkdownView, Notice, WorkspaceWindow, debounce } from 'obsidian';
 import type { App, TFile, WorkspaceLeaf } from 'obsidian';
 import type { BrowserWindow } from 'electron';
@@ -36,6 +36,7 @@ import type { ScratchpadSettings, WindowBounds } from '../settings/model';
 import { WINDOW_CLASS } from '../constants';
 import { bringForward, getRemoteFor } from '../electron/remote';
 import type { RemoteApi } from '../electron/remote';
+import { needsNewLine } from '../notes/capture';
 import { mountChrome } from './chrome';
 import { escapeAction } from './escape';
 import type { Chrome } from './chrome';
@@ -46,6 +47,9 @@ export interface WindowCallbacks {
   runCommand(id: string): void;
   /* The window moved or was resized; persist the rectangle. */
   onBounds(bounds: WindowBounds): void;
+  /* The window was hidden or lost the focus: the main window must be
+     where new views and opened files go again (src/window/guard.ts). */
+  onAway(): void;
 }
 
 /* Long enough that a drag does not write on every frame, short enough that
@@ -77,7 +81,7 @@ export class ScratchpadWindow {
      sees the key the container is already gone. An observer callback is a
      microtask, so through the whole synchronous key dispatch this flag still
      holds the state from before the key, which is the question that has to
-     be answered (Tom's live test, 2026-09-09). */
+     be answered (the live test, 2026-09-09). */
   private searchOpen = false;
 
   private readonly saveBounds = debounce(() => this.persistBounds(), BOUNDS_SAVE_MS, true);
@@ -113,6 +117,16 @@ export class ScratchpadWindow {
 
   get file(): TFile | null {
     return this.view?.file ?? null;
+  }
+
+  /* The popout's WorkspaceWindow, or null while the window is not open. */
+  get container(): WorkspaceWindow | null {
+    return this.wsWin;
+  }
+
+  /* The scratchpad's own leaf in the window, or null. */
+  get ownLeaf(): WorkspaceLeaf | null {
+    return this.leaf;
   }
 
   /* Opens the popout on `file`. The synchronous block after openPopoutLeaf
@@ -193,7 +207,16 @@ export class ScratchpadWindow {
        bar first, then anything else that already owns the key, then the
        window. defaultPrevented is checked first because a modal's own scope
        returns false, which the Keymap turns into preventDefault on the
-       clone, and the clone forwards it to this event (Flint point 8). */
+       clone, and the clone forwards it to this event (Flint point 8).
+
+       In the CAPTURE phase on the document (release qualification,
+       2026-12-02): Obsidian 1.15's editor binds Escape itself, to clear
+       search highlights, with preventDefault set whether or not anything
+       was highlighted, so by the bubble phase every Escape typed in the note
+       arrives already prevented and the window never went away. The
+       document's capture phase runs after Obsidian's window-level relay
+       (the Keymap, the modals, the search) and before the editor, which is
+       exactly the place between the two. */
     const onEscape = (evt: KeyboardEvent): void => {
       if (evt.key !== 'Escape' || evt.defaultPrevented) return;
       const state = {
@@ -212,8 +235,16 @@ export class ScratchpadWindow {
           this.hide();
       }
     };
-    wsWin.doc.addEventListener('keydown', onEscape);
-    this.cleanups.push(() => wsWin.doc.removeEventListener('keydown', onEscape));
+    wsWin.doc.addEventListener('keydown', onEscape, true);
+    this.cleanups.push(() => wsWin.doc.removeEventListener('keydown', onEscape, true));
+
+    /* The member clicked into another app or into the main window: from
+       now on, views other plugins open go to the main window (F1). The
+       popout's own focus handler makes the scratchpad leaf active again
+       when the member comes back. */
+    const onBlur = (): void => this.away();
+    wsWin.win.addEventListener('blur', onBlur);
+    this.cleanups.push(() => wsWin.win.removeEventListener('blur', onBlur));
 
     const bw = this.bw;
     if (!bw) return;
@@ -296,18 +327,27 @@ export class ScratchpadWindow {
     this.focusEditor();
   }
 
-  /* `toEnd` is for a note this plugin just created: the inline title is
-     shown in this window (it is Obsidian's own filename editor, and the
-     member renames a note by typing in it), so without an explicit caret
-     the first keystroke of a brand new note could land in the title
-     instead of in the body (Tom, 2026-09-09). */
+  /* `toEnd` is what the shortcut and the toolbar ask for: the caret on a
+     fresh empty line at the end of the note, ready to type (release
+     qualification, capture at the speed of thought, 2026-12-02). The inline
+     title is shown in this window (it is Obsidian's own filename editor,
+     and the member renames a note by typing in it), so without an explicit
+     caret the first keystroke of a brand new note could land in the title
+     instead of in the body (feedback, 2026-09-09). A last line that is already
+     empty is that fresh line, so showing the window twice adds nothing. */
   focusEditor(toEnd = false): void {
     const view = this.view;
     if (!view) return;
-    view.editor.focus();
+    const editor = view.editor;
+    editor.focus();
     if (!toEnd) return;
-    const last = view.editor.lastLine();
-    view.editor.setCursor({ line: last, ch: view.editor.getLine(last).length });
+    let last = editor.lastLine();
+    const text = editor.getLine(last);
+    if (needsNewLine(text)) {
+      editor.replaceRange('\n', { line: last, ch: text.length });
+      last = editor.lastLine();
+    }
+    editor.setCursor({ line: last, ch: editor.getLine(last).length });
   }
 
   show(): void {
@@ -332,6 +372,21 @@ export class ScratchpadWindow {
     } catch {
       /* the window is already gone */
     }
+    this.away();
+  }
+
+  /* A hidden or unfocused window must not stay Obsidian's active window
+     (F1). Obsidian moves activeWindow and the active leaf back itself when
+     the main window is focused; hiding a popout focuses nothing, so the
+     plugin does it: the globals Obsidian declares for exactly this, and the
+     active leaf through the guard. */
+  private away(): void {
+    const win = this.wsWin?.win;
+    if (win && window.activeWindow === win) {
+      window.activeWindow = window;
+      window.activeDocument = document;
+    }
+    this.cb.onAway();
   }
 
   applyAlwaysOnTop(on: boolean): void {
@@ -365,7 +420,7 @@ export class ScratchpadWindow {
     try {
       /* A fullscreen or maximized rectangle is the screen, not a window the
          member placed. Storing it would bring the scratchpad back the size
-         of the display on the next launch (Tom, 2026-09-09). */
+         of the display on the next launch (feedback, 2026-09-09). */
       if (bw.isFullScreen() || bw.isMaximized()) return;
       const { x, y, width, height } = bw.getBounds();
       this.cb.onBounds({ x, y, width, height });
@@ -406,9 +461,44 @@ export class ScratchpadWindow {
     return true;
   }
 
+  /* Closes the floating window for good, the one place this file does
+     (release qualification R2-05). Called on unload (a reload, a disable, an
+     update) and when the vault's own window goes away, never by the toggle,
+     which only hides. A popout outlives the plugin that made it, and a
+     hidden one outlived its vault window too: nothing could ever show it
+     again, so every reload or closed vault left one more empty, invisible
+     480 by 640 window behind (seven after one test vault closed).
+
+     `detachLeaf` true (unload): the leaf goes first, which saves the note
+     and takes the window out of Obsidian's layout, and Obsidian starts its
+     own close. false (the vault window is going): the layout and the note
+     are left to Obsidian's own shutdown, which saves every open note; only
+     the native window is removed. Either way the BrowserWindow is then
+     destroyed, so a window Obsidian does not close (a hidden one, or one
+     whose vault window is already gone) cannot linger. */
+  destroy(detachLeaf = true): void {
+    const leaf = this.leaf;
+    const bw = this.bw;
+    if (!this.isOpen) return;
+    this.release();
+    if (detachLeaf) {
+      try {
+        leaf?.detach();
+      } catch {
+        /* the leaf is already gone */
+      }
+    }
+    try {
+      if (bw && !bw.isDestroyed()) bw.destroy();
+    } catch {
+      /* the main side is already gone */
+    }
+  }
+
   /* Releases everything this plugin added. `removeChrome` is false when the
-     window is already gone. The leaf is never detached: a plugin must not
-     close the member's windows on unload. */
+     window is already gone. The leaf is not detached here: release() lets
+     go of a window the member keeps (Cmd-W, a tab dragged out, the window
+     switched off); destroy() is the one that closes it. */
   release(removeChrome = true): void {
     this.saveBounds.cancel();
     this.paintCount.cancel();

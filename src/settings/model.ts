@@ -3,10 +3,11 @@
  * accelerator string ('' means none: nothing is registered until the member
  * records one).
  *
- * Five keys and no more. A 0.2 data.json also carries the menu bar toggles,
+ * Seven keys and no more (five until 1.1.0, which added the quick capture's
+ * time stamp and the memory that the first-run shortcut prompt was shown). A 0.2 data.json also carries the menu bar toggles,
  * the browse list's pins, opened times and sort, and the folder and name
  * formats for new notes; the normaliser drops them, because what they served
- * is gone (Tom, 2026-11-23). The window's bounds are here so the popout
+ * is gone (feedback, 2026-11-23). The window's bounds are here so the popout
  * comes back where the member left it; Obsidian's workspace.json also holds
  * bounds, but only for a window it restored itself. */
 import { normaliseAccelerator, validateAccelerator } from '../hotkey/accelerator';
@@ -33,10 +34,16 @@ export interface ScratchpadSettings {
   alwaysOnTop: boolean;
   /* Where the window was last, or null before it has ever been opened. */
   bounds: WindowBounds | null;
+  /* A quick capture starts with the time (HH:mm). Off by default: the
+     line is the member's words and nothing else. */
+  captureTime: boolean;
+  /* The first-run prompt that offers to record the shortcut was shown
+     once, and answered or dismissed. It is never shown again. */
+  hotkeyPrompted: boolean;
 }
 
 /* Iris ruled on the chrome, not on a number of pixels, so this is Flint's
-   worked example proportion at the size Tom's reference screenshots show:
+   worked example proportion at the size the reference screenshots show:
    a tall, narrow window. It is a starting position only; the first resize
    replaces it and the member never sees it again. */
 export const DEFAULT_WINDOW_SIZE = { width: 480, height: 640 } as const;
@@ -47,6 +54,8 @@ export const DEFAULT_SETTINGS: ScratchpadSettings = {
   opens: 'daily',
   alwaysOnTop: false,
   bounds: null,
+  captureTime: false,
+  hotkeyPrompted: false,
 };
 
 function bool(v: unknown, fallback: boolean): boolean {
@@ -77,6 +86,8 @@ export function normaliseSettings(raw: unknown): ScratchpadSettings {
     opens: OPEN_CHOICES.includes(r.opens as OpenChoice) ? (r.opens as OpenChoice) : DEFAULT_SETTINGS.opens,
     alwaysOnTop: bool(r.alwaysOnTop, DEFAULT_SETTINGS.alwaysOnTop),
     bounds: normaliseBounds(r.bounds),
+    captureTime: bool(r.captureTime, DEFAULT_SETTINGS.captureTime),
+    hotkeyPrompted: bool(r.hotkeyPrompted, DEFAULT_SETTINGS.hotkeyPrompted),
   };
 }
 
@@ -85,4 +96,11 @@ export function normaliseSettings(raw: unknown): ScratchpadSettings {
    system-wide shortcut at all. */
 export function wantedChord(settings: ScratchpadSettings): string {
   return settings.floatingWindow ? settings.hotkey : '';
+}
+
+/* Whether the first-run prompt offers to record the shortcut now: once, on
+   a computer that can hold a system-wide shortcut, with the window on and
+   no shortcut recorded yet. It only ever offers; the member clicks. */
+export function shouldPromptForHotkey(settings: ScratchpadSettings, canHoldShortcut: boolean): boolean {
+  return canHoldShortcut && settings.floatingWindow && settings.hotkey === '' && !settings.hotkeyPrompted;
 }

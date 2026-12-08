@@ -22,6 +22,8 @@ export interface RecorderRow {
   paint(): void;
   /* End a recording in progress and release the listener. */
   stop(): void;
+  /* Arm the row, as a click on "Record shortcut" does. */
+  begin(): void;
 }
 
 export function renderHotkeyRecorder(setting: Setting, host: RecorderHost): RecorderRow {
@@ -81,5 +83,5 @@ export function renderHotkeyRecorder(setting: Setting, host: RecorderHost): Reco
   });
 
   paint();
-  return { paint, stop: end };
+  return { paint, stop: end, begin };
 }

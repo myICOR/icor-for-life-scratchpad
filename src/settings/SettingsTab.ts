@@ -1,108 +1,63 @@
-/* The settings page, declared: Obsidian 1.13 renders `getSettingDefinitions()`
- * and indexes it for settings search. One row is imperative (a `render`
- * definition), because a shortcut recorder is not one of the declarative
- * control types. With the floating window switched off, every row that
- * belongs to it is hidden, because none of them would do anything. */
-import { PluginSettingTab } from 'obsidian';
+/* The settings tab (1.3.0, on the ICOR kit's searchableSettings since
+ * 1.3.1): the ICOR kit's settings page, and Obsidian's settings search kept.
+ *
+ * Obsidian 1.13 and newer draw a tab from `getSettingDefinitions()` and index
+ * those definitions for its search; `display()` is not called while they are
+ * there. The kit's searchableSettings hands Obsidian two things: first one
+ * item that draws the kit's page (page.ts) into the tab, then every setting
+ * as an ordinary definition under the same name and subline the page shows,
+ * with its control where Obsidian has one (definitions.ts, searchRows). In
+ * the tab the kit's settings.css hides Obsidian's own rows, so the member
+ * sees the kit's page; in the search results they are Obsidian's own rows.
+ * On the phone the floating window rows are left out, because the window
+ * does not exist there. */
+import { FuzzySuggestModal, Menu, Modal, Platform, PluginSettingTab, Setting, setIcon, setTooltip } from 'obsidian';
 import type { App } from 'obsidian';
-import { renderHotkeyRecorder } from '../hotkey/recorder';
-import { validateAccelerator } from '../hotkey/accelerator';
 import type ScratchpadPlugin from '../main';
+import { searchableSettings, useObsidian } from '../icor-kit';
+import type { KitObsidian } from '../icor-kit';
+import { PLUGIN_ID } from '../constants';
+import { PAGE, searchRows } from './definitions';
+import { drawSettingsPage } from './page';
 import { normaliseSettings } from './model';
 import type { ScratchpadSettings } from './model';
 
 type Definitions = ReturnType<PluginSettingTab['getSettingDefinitions']>;
 
-export class ScratchpadSettingsTab extends PluginSettingTab {
-  /* The recorder row's repaint, so a chord typed into the text row (or
-     cleared) shows in the recorder without re-rendering the page under a
-     focused text field. */
-  private repaintRecorder: (() => void) | null = null;
+/* Obsidian's FuzzySuggestModal is abstract in its types; the kit sets the
+   three methods it needs on the instance. */
+useObsidian({ Setting, Modal, setIcon, setTooltip, Menu, Platform, FuzzySuggestModal: FuzzySuggestModal as unknown as KitObsidian['FuzzySuggestModal'] });
 
+export class ScratchpadSettingsTab extends PluginSettingTab {
   constructor(app: App, private readonly plugin: ScratchpadPlugin) {
     super(app, plugin);
   }
 
+  /* Obsidian 1.13 and newer: the page, and every setting beside it. */
   override getSettingDefinitions(): Definitions {
-    const on = (): boolean => this.plugin.settings.floatingWindow;
-    return [
-      {
-        type: 'group',
-        heading: 'Floating window',
-        items: [
-          {
-            name: 'Floating window',
-            desc: 'A small note window you bring forward from any app with your own shortcut. Turn it off and the plugin registers no shortcut and opens no window.',
-            aliases: ['scratchpad', 'popout', 'enable', 'disable'],
-            control: { type: 'toggle', key: 'floatingWindow' },
-          },
-          {
-            name: 'The shortcut opens',
-            desc: "Today's daily note, where Obsidian's Daily notes settings keep it, or a new scratch note in the same folder, named from the minute. The two buttons at the top of the window switch between them.",
-            aliases: ['daily note', 'scratch note', 'open'],
-            visible: on,
-            control: { type: 'dropdown', key: 'opens', options: { daily: "Today's daily note", scratch: 'A new scratch note' } },
-          },
-          {
-            name: 'Global shortcut',
-            desc: this.plugin.hasRemote()
-              ? 'Works in every application, not only in Obsidian. Press it to bring the window forward, press it again to put it away. Nothing is registered until you record one. If another app already holds the chord, a notice says so; pick another.'
-              : 'Not available: this build does not expose the desktop process to plugins.',
-            aliases: ['hotkey', 'keyboard', 'record'],
-            visible: on,
-            render: (setting) => {
-              const row = renderHotkeyRecorder(setting, {
-                current: () => this.plugin.settings.hotkey,
-                commit: async (chord) => {
-                  /* From the recorder or Clear: no text field is focused,
-                     so the whole page can re-render and the text row
-                     shows the new chord. */
-                  await this.setControlValue('hotkey', chord);
-                  this.update();
-                },
-              });
-              const paint = (): void => row.paint();
-              this.repaintRecorder = paint;
-              return () => {
-                row.stop();
-                if (this.repaintRecorder === paint) this.repaintRecorder = null;
-              };
-            },
-          },
-          {
-            name: 'Shortcut as text',
-            desc: 'The same chord, written the way Electron reads it (for example Shift+CommandOrControl+F). Edit it here if you prefer typing to recording. Empty means no shortcut.',
-            visible: on,
-            control: {
-              type: 'text',
-              key: 'hotkey',
-              placeholder: 'Shift+CommandOrControl+F',
-              validate: (value: string) => (value.trim() === '' ? undefined : validateAccelerator(value.trim()) ?? undefined),
-            },
-          },
-          {
-            name: 'Always on top',
-            desc: 'The window floats above other applications.',
-            visible: on,
-            control: { type: 'toggle', key: 'alwaysOnTop' },
-          },
-          {
-            name: 'Window size and position',
-            desc: 'Remembered automatically. Move or resize the window and it comes back where you left it.',
-            visible: on,
-            render: (setting) => {
-              setting.addButton((b) =>
-                b.setButtonText('Forget the position').onClick(async () => {
-                  await this.setControlValue('bounds', null);
-                  this.update();
-                }),
-              );
-              return () => undefined;
-            },
-          },
-        ],
-      },
-    ];
+    const rows = searchRows({
+      desktop: Platform.isDesktopApp,
+      windowOn: () => Platform.isDesktopApp && this.plugin.settings.floatingWindow,
+      canHoldShortcut: this.plugin.hasRemote(),
+    });
+    return searchableSettings(this, { name: PAGE.title, draw: (el: HTMLElement) => this.drawPage(el), rows }) as Definitions;
+  }
+
+  /* The page, into the tab (never emptying it: Obsidian's rows for the search
+     are there too). */
+  drawPage(el: HTMLElement): void {
+    drawSettingsPage(el, {
+      pluginId: PLUGIN_ID,
+      version: this.plugin.manifest.version,
+      settings: this.plugin.settings,
+      mac: Platform.isMacOS,
+      desktop: Platform.isDesktopApp,
+      canHoldShortcut: this.plugin.hasRemote(),
+      set: (key, value) => this.setControlValue(key, value),
+      useShortcut: (acc) => this.plugin.useShortcut(acc),
+      tryCapture: () => this.plugin.openCaptureBox(),
+      redraw: () => this.update(),
+    });
   }
 
   override getControlValue(key: string): unknown {
@@ -114,10 +69,6 @@ export class ScratchpadSettingsTab extends PluginSettingTab {
     await this.plugin.saveSettings();
     this.plugin.applySettings();
     if (key === 'alwaysOnTop') this.plugin.applyAlwaysOnTop();
-    if (key === 'hotkey') this.repaintRecorder?.();
-    if (key === 'floatingWindow') {
-      if (!this.plugin.settings.floatingWindow) this.plugin.releaseWindow();
-      this.update();
-    }
+    if (key === 'floatingWindow' && !this.plugin.settings.floatingWindow) this.plugin.releaseWindow();
   }
 }
