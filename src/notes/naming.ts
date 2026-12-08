@@ -4,7 +4,7 @@
  * A note's name is never its first line. A scratch note is named from the
  * minute and the member renames it by typing in Obsidian's own inline
  * title, which is Obsidian's rename with Obsidian's validation. This
- * module's sanitiser guards the names the plugin itself writes (Tom,
+ * module's sanitiser guards the names the plugin itself writes (feedback,
  * 2026-09-09).
  *
  * The character set is the union of what Obsidian refuses and what Windows

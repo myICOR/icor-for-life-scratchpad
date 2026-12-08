@@ -175,3 +175,72 @@ export function normaliseAccelerator(chord: string): string {
   mods.sort((a, b) => order(a) - order(b));
   return [...mods, canonicalKey(key) ?? key].join('+');
 }
+
+/* The shortcut the first-run prompt and the settings page offer, "N for
+   note": Control and Option and N on a Mac, Ctrl and Alt and N elsewhere.
+   It is only ever a suggestion: nothing is registered until the member
+   clicks to use it (the directory's rule, and ours: no default hotkeys). */
+export const SUGGESTED_CHORD = 'Control+Alt+N';
+
+/* A stored chord in plain words, the way the keys are labelled on the
+   member's own keyboard: "Control + Option + N" on a Mac, "Ctrl + Alt + N"
+   on Windows and Linux. '' for no chord. */
+export function describeChord(chord: string, isMac: boolean): string {
+  if (chord.trim() === '') return '';
+  const names: Record<string, [string, string]> = {
+    Control: ['Control', 'Ctrl'],
+    Alt: ['Option', 'Alt'],
+    AltGr: ['Option', 'AltGr'],
+    Shift: ['Shift', 'Shift'],
+    CommandOrControl: ['Command', 'Ctrl'],
+    Command: ['Command', 'Command'],
+    Super: ['Command', 'Windows'],
+    Meta: ['Command', 'Windows'],
+  };
+  return chord
+    .split('+')
+    .map((raw) => {
+      const part = raw.trim();
+      const mod = MODIFIER_ALIASES[part.toLowerCase()];
+      const pair = mod ? names[mod] : undefined;
+      return pair ? pair[isMac ? 0 : 1] : part;
+    })
+    .join(' + ');
+}
+
+/* The chord as the keys a member presses, one string per key, for the key
+   chips on a button (INKLINER, 2 Dec 2026: a calm button shows its key
+   instead of a filled colour). The Mac draws its modifier symbols; Windows
+   and Linux spell them, the way their keyboards are labelled. The plain
+   words of describeChord stay the button's accessible name. */
+export function chordKeys(chord: string, isMac: boolean): string[] {
+  if (chord.trim() === '') return [];
+  const symbols: Record<string, [string, string]> = {
+    Control: ['⌃', 'Ctrl'],
+    Alt: ['⌥', 'Alt'],
+    AltGr: ['⌥', 'AltGr'],
+    Shift: ['⇧', 'Shift'],
+    CommandOrControl: ['⌘', 'Ctrl'],
+    Command: ['⌘', 'Command'],
+    Super: ['⌘', 'Win'],
+    Meta: ['⌘', 'Win'],
+  };
+  return chord
+    .split('+')
+    .map((raw) => raw.trim())
+    .filter((part) => part !== '')
+    .map((part) => {
+      const mod = MODIFIER_ALIASES[part.toLowerCase()];
+      const pair = mod ? symbols[mod] : undefined;
+      return pair ? pair[isMac ? 0 : 1] : part;
+    });
+}
+
+/* One key cap for a whole chord (INKLINER: "⌘↵ is one cap"). The Mac's
+   modifier symbols run together as they do in its menus ("⌃⌥N"); spelled
+   keys are joined with "+" ("Ctrl+Alt+N"). A single key is itself. */
+export function chordCap(keys: readonly string[]): string {
+  if (keys.length === 0) return '';
+  const symbols = keys.slice(0, -1).every((k) => /^[⌃⌥⇧⌘]$/.test(k));
+  return keys.join(symbols ? '' : '+');
+}

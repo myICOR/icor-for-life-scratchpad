@@ -1,9 +1,10 @@
 {
   "name": "icor-for-life-scratchpad",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "private": true,
-  "description": "ICOR for Life - Scratchpad - a floating note window behind a global shortcut, opening today's daily note or a new scratch note.",
+  "description": "Catch a thought fast, in a floating window behind a shortcut on the computer or a quick capture box on the phone, both adding to today's daily note. Part of the ICOR for Life suite. Works best with the free ICOR for Life folder from myicor.com.",
   "license": "PolyForm-Shield-1.0.0",
+  "author": "Paperless Movement S.L.",
   "type": "module",
   "scripts": {
     "build": "node esbuild.config.mjs production",

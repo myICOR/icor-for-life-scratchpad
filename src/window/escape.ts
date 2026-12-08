@@ -11,7 +11,7 @@
  * 1. A search bar open in this document. Escape is how Obsidian's editor
  *    search is closed, and taking that away left the member with a find bar
  *    they could not get rid of: the window went away and came back with the
- *    bar still on it (Tom's live test, 2026-09-09). The search wins.
+ *    bar still on it (the live test, 2026-09-09). The search wins.
  * 2. A modal, a suggestion popup or a context menu open in this document.
  *    Each of those owns Escape already and closes itself; the window must
  *    not also disappear underneath it.

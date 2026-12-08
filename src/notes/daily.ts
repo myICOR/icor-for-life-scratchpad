@@ -1,26 +1,23 @@
-/* What the scratchpad opens: today's daily note, where Obsidian's own core
- * Daily notes plugin files it, or a new scratch note in the same folder.
+/* What the scratchpad opens: today's daily note, in the daily notes
+ * folder, or a new scratch note in the same folder.
  *
- * WHY A FILE READ AND NOT app.internalPlugins (Tom, 2026-09-09 evening).
- * The core Daily notes plugin keeps its options in
- * `<configDir>/daily-notes.json`, which is exactly what its own
- * `loadData()` reads at enable time (1.13.7 bundle: `this.options = await
- * plugin.loadData() || {}`). Reaching the live instance through
- * `app.internalPlugins.getPluginById('daily-notes')` would be a private
- * surface in a plugin that uses none; the file is the same data through the
- * public vault adapter, and `vault.configDir` means no config path is
- * spelled out. A change made in the settings tab is written to that file,
- * so the store reads it each time rather than caching it.
- *
- * The shape is `{ folder, format, template, autorun }` and this module
- * needs the first two. `folder` empty means the vault root, `format`
- * defaults to YYYY-MM-DD (the bundle's `getFormat()` falls back to it when
- * the option is missing or is not a string). A format may carry slashes,
- * and the ICOR vault's does: `YYYY/MM/YYYY-MM-DD` under `00 Daily
- * Scratchpad` means two folders and a file.
+ * WHERE THE DAILY NOTE IS COMES FROM THE ICOR KIT (2 Dec 2026). The folder
+ * is the kit's dailyFolder(): Obsidian's own Daily notes setting, then the
+ * schema's daily-note type, then the names that folder had. The nesting and
+ * the name are the `path` the schema gives that same type
+ * (`YYYY/MM/YYYY-MM-DD.md` in the ICOR for Life vault), as a moment format
+ * without the extension; a schema whose daily-note type has no usable path
+ * falls back to the path in the schema the kit was built with. This plugin
+ * reads no settings file and names no folder of its own: both answers are
+ * the kit's. A format may carry slashes, and the ICOR vault's does:
+ * `YYYY/MM/YYYY-MM-DD` under the daily notes folder means two folders and a
+ * file.
  *
  * Pure: the date formatter is handed in, so the test can render a fixed
- * day without a moment runtime. */
+ * day without a moment runtime, and the schema is handed in, so it can be
+ * any schema. */
+import { DAILY_TYPE, defaultSchema } from '../icor-kit';
+import type { KitSchema } from '../icor-kit';
 import { UNTITLED, joinPath, sanitiseName, sanitisePath } from './naming';
 
 export interface DailyNoteOptions {
@@ -32,9 +29,7 @@ export interface DailyNoteOptions {
 
 export const DAILY_DEFAULT_FORMAT = 'YYYY-MM-DD';
 
-export const DAILY_DEFAULTS: DailyNoteOptions = { folder: '', format: DAILY_DEFAULT_FORMAT };
-
-/* The two things the shortcut can open (Tom, 2026-11-23). */
+/* The two things the shortcut can open (feedback, 2026-11-23). */
 export const OPEN_CHOICES = ['daily', 'scratch'] as const;
 
 export type OpenChoice = (typeof OPEN_CHOICES)[number];
@@ -43,15 +38,24 @@ export type OpenChoice = (typeof OPEN_CHOICES)[number];
    creator names one, so a note made here and a note made there look alike. */
 export const SCRATCH_NAME_FORMAT = 'YYYYMMDDHHmm';
 
-/* Whatever daily-notes.json holds, as the two fields this module uses.
-   Anything missing, empty or of the wrong type falls back to the core
-   plugin's own default, which is what a vault with the plugin switched off
-   would produce too. */
-export function normaliseDailyOptions(raw: unknown): DailyNoteOptions {
-  const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-  const folder = typeof r.folder === 'string' ? sanitisePath(r.folder) : '';
-  const format = typeof r.format === 'string' && r.format.trim() !== '' ? r.format.trim() : DAILY_DEFAULT_FORMAT;
-  return { folder, format };
+/* A type's schema `path` as a date format: the extension off. Null for a
+   path that is no date format (missing, empty, or one with a <placeholder>
+   in it, the way a journal entry's <slug> is). */
+export function formatOfPath(path: unknown): string | null {
+  if (typeof path !== 'string') return null;
+  const format = path.trim().replace(/\.md$/i, '').trim();
+  return format === '' || /[<>]/.test(format) ? null : format;
+}
+
+let builtIn: string | null | undefined;
+
+/* Where the daily note goes, from the kit's daily folder and the schema in
+   use: the daily-note type's own path, else the built-in schema's, else
+   YYYY-MM-DD. */
+export function dailyOptionsIn(schema: KitSchema, folder: string): DailyNoteOptions {
+  if (builtIn === undefined) builtIn = formatOfPath(defaultSchema().types[DAILY_TYPE]?.path);
+  const format = formatOfPath(schema.types?.[DAILY_TYPE]?.path) ?? builtIn ?? DAILY_DEFAULT_FORMAT;
+  return { folder: sanitisePath(folder), format };
 }
 
 /* The vault path of the daily note for the day `render` renders, with the
