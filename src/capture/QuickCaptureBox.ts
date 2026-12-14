@@ -21,7 +21,7 @@ export class QuickCaptureBox extends Modal {
     const row = this.contentEl.createDiv({ cls: `${CLASS_PREFIX}capture-row` });
     const input = row.createEl('input', {
       cls: `${CLASS_PREFIX}capture-input`,
-      attr: { type: 'text', placeholder: 'Type a thought', 'aria-label': 'Your thought', enterkeyhint: 'done', autocomplete: 'off' },
+      attr: { type: 'text', placeholder: 'One thought for Today', 'aria-label': 'Your thought', enterkeyhint: 'done', autocomplete: 'off' },
     });
     /* Calm, with its key (INKLINER): Enter in the field does the same. */
     const add = row.createEl('button', { attr: { type: 'button' } });

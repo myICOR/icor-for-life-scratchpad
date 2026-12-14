@@ -242,7 +242,13 @@ export default class ScratchpadPlugin extends Plugin {
   private async captureText(text: string, quiet: boolean): Promise<string | null> {
     const file = await this.notes.capture(text, this.settings.captureTime);
     if (!file) return null;
-    if (!quiet) new Notice(`Added to today's note (${file.basename}).`);
+    if (!quiet) {
+      const fragment = createFragment();
+      fragment.append('Saved to Today in ' + this.app.vault.getName() + '. ');
+      const open = fragment.createEl('button', { text: 'Open daily note' });
+      open.addEventListener('click', () => { void this.app.workspace.getLeaf('tab').openFile(file); });
+      new Notice(fragment, 6000);
+    }
     return file.path;
   }
 
