@@ -2,6 +2,10 @@
 
 All notable changes to ICOR Scratchpad. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.2] - 2026-12-14
+
+- After a capture, see the vault and actual destination and choose Open. An occupied global shortcut is left alone.
+
 ## [2.0.1] - 2026-12-08
 
 - ICOR kit 1.15.0: clean for the directory's source and CSS scan (Obsidian's createEl, no unnecessary type assertions, no text-decoration-color, clip-path, column-gap or :has in the settings look); nothing behaves differently
